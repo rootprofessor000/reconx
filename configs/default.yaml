@@ -1,0 +1,388 @@
+# ============================================================================
+# ReconX — Default Configuration
+# ============================================================================
+# Copy this file and modify to suit your engagement.
+# CLI flags override values defined here.
+# ============================================================================
+
+# ── General Settings ────────────────────────────────────────────────────────
+general:
+  # Maximum concurrent tasks (threads / coroutines).
+  threads: 50
+
+  # Per-request timeout in seconds.
+  timeout: 10
+
+  # Delay between requests in seconds (0 = no delay).
+  # Use a positive value for rate-limited targets.
+  rate_limit: 0.0
+
+  # HTTP User-Agent string sent with all requests.
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+  # Default output directory for generated reports.
+  output_dir: "./results"
+
+# ── Module Configuration ────────────────────────────────────────────────────
+modules:
+
+  # --- Subdomain Enumeration -------------------------------------------------
+  subdomain:
+    enabled: true
+    # Data sources to query.
+    sources:
+      - crtsh          # Certificate Transparency via crt.sh
+      - dnsdumpster    # DNS recon
+      - hackertarget   # HackerTarget API
+    # Optional wordlist for DNS brute-force.
+    wordlist: null     # e.g. "/path/to/subdomains.txt"
+    # Resolve discovered subdomains to IP addresses.
+    resolve_dns: true
+    # Maximum concurrent DNS resolutions.
+    max_concurrent_dns: 100
+
+  # --- Port Scanning ----------------------------------------------------------
+  portscan:
+    enabled: true
+    # Ports to scan.  Supports integers and "start-end" ranges.
+    ports:
+      - 21
+      - 22
+      - 25
+      - 53
+      - 80
+      - 110
+      - 143
+      - 443
+      - 445
+      - 993
+      - 995
+      - 3306
+      - 3389
+      - 5432
+      - 8000
+      - 8080
+      - 8443
+      - 8888
+      - 9090
+    # Attempt to grab service banners.
+    banner_grab: true
+    # Maximum concurrent port connections.
+    max_concurrent: 200
+
+  # --- Technology Fingerprinting -----------------------------------------------
+  techfp:
+    enabled: true
+    # Minimum confidence threshold (0.0 – 1.0) to report a match.
+    min_confidence: 0.3
+    # Include raw evidence string in results.
+    include_evidence: true
+
+  # --- Screenshot Capture ------------------------------------------------------
+  screenshot:
+    enabled: false       # Requires `playwright` extra: pip install reconx[screenshots]
+    # Browser viewport size.
+    viewport_width: 1280
+    viewport_height: 800
+    # Wait this many milliseconds after page load before capturing.
+    wait_after_load: 2000
+    # Screenshot image format.
+    format: "png"
+
+  # --- Security Headers -------------------------------------------------------
+  headers:
+    enabled: true
+    # Expected grade threshold.  Anything below is flagged.
+    target_grade: "B"
+    # Follow redirects when fetching headers.
+    follow_redirects: true
+
+  # --- Subdomain Takeover Detection -------------------------------------------
+  subtakeover:
+    enabled: true
+    # URL for provider fingerprints JSON (can-i-take-over-xyz style).
+    fingerprints_url: "https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json"
+    # Check CNAME records for dangling pointers.
+    check_cname: true
+
+  # --- Directory Brute-Force --------------------------------------------------
+  dirbrute:
+    enabled: true
+    # Wordlist file path. null falls back to built-in common list.
+    wordlist: null       # e.g. "/path/to/directories.txt"
+    # File extensions to append to each word.
+    extensions:
+      - ""
+      - ".php"
+      - ".html"
+      - ".js"
+      - ".txt"
+      - ".bak"
+    # HTTP status codes that count as "found".
+    status_codes:
+      - 200
+      - 201
+      - 204
+      - 301
+      - 302
+      - 307
+      - 401
+      - 403
+    # Maximum concurrent requests.
+    max_concurrent: 50
+
+  # --- JavaScript Analyzer ----------------------------------------------------
+  jsanalyzer:
+    enabled: true
+    # Maximum JS file size to download and analyze (bytes).
+    max_file_size: 5242880   # 5 MB
+    # Regex patterns for secret detection (defaults are built-in).
+    extra_secret_patterns: []
+
+  # --- SQL Injection Scanner --------------------------------------------------
+  sqli:
+    enabled: true
+    # Maximum number of parameters to test per page.
+    max_params: 20
+    # Per-request timeout in seconds.
+    timeout: 15
+    # Injection test types to run.
+    test_types:
+      - error_based
+      - boolean_blind
+      - time_blind
+    # Concurrent injection test threads.
+    threads: 10
+
+  # --- XSS Scanner ------------------------------------------------------------
+  xss:
+    enabled: true
+    # Maximum number of parameters to test per page.
+    max_params: 20
+    # Per-request timeout in seconds.
+    timeout: 10
+    # Contexts to test for XSS payload reflection.
+    test_contexts:
+      - html_body
+      - html_attribute
+      - javascript
+    # Concurrent XSS test threads.
+    threads: 10
+
+  # --- SSRF Detector ----------------------------------------------------------
+  ssrf:
+    enabled: true
+    # Per-request timeout in seconds.
+    timeout: 15
+    # Test for access to internal/private IP ranges (127.0.0.1, 10.x, 192.168.x).
+    test_internal: true
+    # Test for cloud metadata endpoint access (169.254.169.254, etc.).
+    test_cloud_metadata: true
+    # Concurrent SSRF test threads.
+    threads: 5
+
+  # --- CSRF Checker -----------------------------------------------------------
+  csrf:
+    enabled: true
+    # Maximum number of forms to analyze per page.
+    max_forms: 50
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- Nuclei Template Scanner ------------------------------------------------
+  nuclei:
+    enabled: true
+    # Minimum severity level(s) to include in results.
+    severity_filter:
+      - critical
+      - high
+      - medium
+      - low
+      - info
+    # Concurrent template execution threads.
+    threads: 20
+    # Per-template timeout in seconds.
+    timeout: 10
+
+  # --- Exposed VCS / Sensitive Files (git) ------------------------------------
+  git:
+    enabled: true
+    # Also probe alive subdomains discovered by the subdomain module.
+    scan_subdomains: false
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- Cloud Storage Bucket Exposure (bucket) ---------------------------------
+  bucket:
+    enabled: true
+    # Cloud providers to probe.
+    providers:
+      - aws-s3
+      - gcp
+      - azure
+    # Maximum candidate bucket names to generate.
+    max_candidates: 40
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- CMS Fingerprinting (cms) -----------------------------------------------
+  cms:
+    enabled: true
+    # Probe known CMS paths to confirm/version-detect after fingerprinting.
+    confirm_paths: true
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- Web Application Firewall Detection (waf) -------------------------------
+  waf:
+    enabled: true
+    # Send a malicious-looking probe in addition to the baseline request.
+    active_probe: true
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- CORS Misconfiguration (cors) -------------------------------------------
+  cors:
+    enabled: true
+    # Additional endpoints (paths) to test beyond the target root.
+    extra_paths:
+      - "/api"
+      - "/api/v1"
+    # Per-request timeout in seconds.
+    timeout: 10
+
+  # --- DNS Records Enumeration (dnsenum) --------------------------------------
+  dnsenum:
+    enabled: true
+    # Record types to query.
+    record_types: [A, AAAA, MX, NS, TXT, SOA, CAA, CNAME]
+    # Attempt a zone transfer (AXFR) against each authoritative NS.
+    zone_transfer: true
+    timeout: 10
+
+  # --- WHOIS Lookup (whois) ---------------------------------------------------
+  whois:
+    enabled: true
+    # Follow a single registrar WHOIS-server referral.
+    follow_referral: true
+    timeout: 10
+
+  # --- Archived URL Harvesting (wayback) --------------------------------------
+  wayback:
+    enabled: true
+    # Passive sources to query.
+    sources: [wayback, otx]
+    # Maximum URLs to collect.
+    max_urls: 5000
+    timeout: 20
+
+  # --- Favicon Fingerprinting (favicon) ---------------------------------------
+  favicon:
+    enabled: true
+    timeout: 10
+
+  # --- Open Redirect (openredirect) -------------------------------------------
+  openredirect:
+    enabled: true
+    # Maximum parameters to test per URL.
+    max_params: 25
+    timeout: 10
+
+  # --- Local File Inclusion (lfi) ---------------------------------------------
+  lfi:
+    enabled: true
+    max_params: 25
+    timeout: 12
+
+  # --- OS Command Injection (cmdinjection) ------------------------------------
+  cmdinjection:
+    enabled: true
+    max_params: 20
+    # Delay (seconds) used for time-based blind detection.
+    delay: 5
+    timeout: 20
+
+  # --- CRLF Injection (crlf) --------------------------------------------------
+  crlf:
+    enabled: true
+    max_params: 20
+    timeout: 10
+
+  # --- Host Header Injection (hostheader) -------------------------------------
+  hostheader:
+    enabled: true
+    timeout: 10
+
+  # --- API / Schema Discovery (apidiscover) -----------------------------------
+  apidiscover:
+    enabled: true
+    # Send a GraphQL introspection probe to discovered GraphQL endpoints.
+    graphql_introspection: true
+    timeout: 10
+
+  # --- Hidden Parameter Discovery (paramminer) --------------------------------
+  paramminer:
+    enabled: true
+    # Maximum candidate parameter names to test.
+    max_candidates: 150
+    timeout: 10
+
+  # --- SSL / TLS Analysis (ssltls) --------------------------------------------
+  ssltls:
+    enabled: true
+    # Enumerate supported protocol versions (extra handshakes).
+    enumerate_protocols: true
+    timeout: 10
+
+  # --- Cookie Security (cookies) ----------------------------------------------
+  cookies:
+    enabled: true
+    timeout: 10
+
+  # --- Clickjacking (clickjacking) --------------------------------------------
+  clickjacking:
+    enabled: true
+    timeout: 10
+
+  # --- JWT Analysis (jwt) -----------------------------------------------------
+  jwt:
+    enabled: true
+    timeout: 10
+
+# ── Reporting ───────────────────────────────────────────────────────────────
+reporting:
+  # Formats to generate: json, html, md (or "all").
+  formats:
+    - json
+    - html
+    - md
+  # Reports directory (overridden by --out-dir flag).
+  output_dir: "./results"
+
+# ── Notifications ─────────────────────────────────────────────────────────────
+# Forward scan-completion summaries to chat / automation. Leave URLs null to
+# disable. CLI flags (--notify-slack / --notify-discord / --webhook) override.
+notifications:
+  slack_webhook: null      # e.g. "https://hooks.slack.com/services/XXX/YYY/ZZZ"
+  discord_webhook: null    # e.g. "https://discord.com/api/webhooks/XXX/YYY"
+  webhook: null            # generic webhook receiving the full JSON summary
+  # Only notify when a finding meets this severity: critical|high|medium|low|info
+  min_severity: "info"
+  timeout: 10
+
+# ── Database ────────────────────────────────────────────────────────────────
+database:
+  # Enable local SQLite database for scan history and comparison.
+  enabled: true
+  # Path to the SQLite database file.
+  path: "./reconx_data.db"
+
+# ── Scope ───────────────────────────────────────────────────────────────────
+scope:
+  # Restrict scanning to these domains / CIDRs (wildcards allowed).
+  # Leave empty to allow any target the user provides.
+  include: []
+  # Always exclude these from scanning.
+  exclude:
+    - "*.gov"
+    - "*.mil"

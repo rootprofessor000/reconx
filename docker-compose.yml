@@ -1,0 +1,17 @@
+# ============================================================================
+# ReconX — docker-compose convenience wrapper
+# ----------------------------------------------------------------------------
+#   docker compose run --rm reconx scan example.com -d /results
+#   docker compose run --rm reconx modules-list
+# Reports land in ./results on the host; a custom config can be mounted too.
+# ============================================================================
+services:
+  reconx:
+    build: .
+    image: reconx:latest
+    volumes:
+      - ./results:/results
+      - ./configs:/app/configs:ro
+    # Override at invocation, e.g.:
+    #   docker compose run --rm reconx scan target.com -c /app/configs/default.yaml -d /results
+    command: ["--help"]
